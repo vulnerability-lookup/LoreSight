@@ -1,0 +1,17 @@
+name: "LoreSight sighting client"
+
+services:
+
+  loresight-client:
+    image: vuln_lookup_loresight-client
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - APP_IMAGE=python:3.11-slim
+    restart: always
+    environment:
+      - PYTHONUNBUFFERED=TRUE
+      - LORESIGHT_CONFIG=/etc/conf.py
+    volumes:
+      - "./conf.py:/etc/conf.py"
