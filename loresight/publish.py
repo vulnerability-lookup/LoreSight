@@ -40,6 +40,11 @@ vulnerability_pattern = re.compile(
     re.IGNORECASE,
 )
 
+# Appended to the content of a sighting when the message was cut, so that a
+# consumer (e.g. an LLM on the Vulnerability-Lookup side) knows it is incomplete
+# and how much of it is missing.
+TRUNCATION_MARKER = "\n\n[truncated: {shown} of {total} characters shown]"
+
 
 def get_version() -> str:
     try:
@@ -62,11 +67,22 @@ def normalize(vulnerability_id: str) -> str:
 def extract_vulnerabilities(text: str) -> list[str]:
     """Returns the sorted list of unique vulnerability identifiers found in a text."""
     return sorted(
-        {
-            normalize("".join(match))
-            for match in vulnerability_pattern.findall(text)
-        }
+        {normalize("".join(match)) for match in vulnerability_pattern.findall(text)}
     )
+
+
+def truncate(content: str, limit: int) -> str:
+    """Returns the content cut to at most `limit` characters, ending with
+    TRUNCATION_MARKER when something was removed. The marker counts toward the limit."""
+    total = len(content)
+    if total <= limit:
+        return content
+    # The marker length depends on the number of characters shown: size it for
+    # the largest possible value, then fill it in with the actual one (which can
+    # only make it shorter, so the result stays within the limit).
+    longest = TRUNCATION_MARKER.format(shown=limit, total=total)
+    shown = max(limit - len(longest), 0)
+    return content[:shown] + TRUNCATION_MARKER.format(shown=shown, total=total)
 
 
 def list_is_wanted(msg: EmailMessage) -> bool:
@@ -126,7 +142,7 @@ def fetch_messages(node: LoreNode, since: float) -> list[dict]:
                 "url": f"{config.lore_url}/{quote(msgid, safe='@')}/",
                 "subject": subject,
                 "list_id": clean_header(msg.get("List-Id")),
-                "content": content[: config.max_content_length],
+                "content": truncate(content, config.max_content_length),
                 "vulnerabilities": vulnerabilities,
                 "created_at": msg_get_date(msg) or datetime.now(timezone.utc),
             }

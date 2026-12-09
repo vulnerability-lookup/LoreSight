@@ -30,7 +30,9 @@ vulnerability_auth_token = ""
 # Maximum number of sightings to create from a single message
 max_bulk_sighting = 10
 
-# Maximum number of characters of a message kept as content of a sighting
+# Maximum number of characters of a message kept as content of a sighting.
+# Longer messages are cut and end with a marker such as
+# "[truncated: 4955 of 18342 characters shown]" (included in this limit).
 max_content_length = 5000
 
 # Hearbeat mechanism. Valkey is also used to remember the time of the last poll
